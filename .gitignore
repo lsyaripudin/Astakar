@@ -1,0 +1,13 @@
+# Folder build
+/frontend/dist
+/frontend/node_modules
+
+# File sementara
+.DS_Store
+*.log
+*.tmp
+
+# File konfigurasi lokal
+.env
+
+/backend/static/result/*
