@@ -10,84 +10,103 @@ import studentApi from "../../api/studentApi";
 export default {
 	components: { Layout, PageHeader, flatPickr },
 	data () {
-		return {
-			defaultDateConfig: {
-				enableTime: false,
-				dateFormat: "Y-m-d",
-				altInput: true,
-				altFormat: "d/m/Y",
-			},
-			dateTimeConfig: {
-				enableTime: true,
-				dateFormat: "d/m/Y H:i",
-				time_24hr: true,
-			},
-			isOpenInformasiPribadi: true,
-			isOpenInformasiPekerjaan: true,
-			isOpenRiwayatPendidikan: true,
-			isOpenRiwayatKerja: true,
-			isOpenInformasiAsosiasi: true,
-			isNew: true,
-			showErrorModal: false,
-			textualInputsLeftSide,
-			errorMessage: "",
-			siswa: {
-				nama: '',
-				nama_kanji: '',
-				nomor_nik: '',
-				jenis_kelamin: '',
-				tempat_lahir: '',
-				nomor_paspor: '',
-				usia: 0,
-				alamat_ktp: '',
-				alamat_domisili: '',
-				jenis_kelamin_kanji: '',
-				tanggal_lahir: '',
-				nomor_telepon: '',
-				id_line: '',
-				nama_asosiasi_penerima: '',
-				nama_asosiasi_penerima_kanji: '',
-				alamat_asosiasi_penerima_kanji: '',
-				pic_asosiasi_penerima: '',
-				nama_perusahaan: '',
-				nama_perusahaan_kanji: '',
-				alamat_perusahaan: '',
-				alamat_perusahaan_kanji: '',
-				jenis_kerja: '',
-				jenis_kerja_inggris: '',
-				jenis_kerja_kanji: '',
-				pendidikan_sd: '',
-				pendidikan_smp: '',
-				pendidikan_sma: '',
-				pendidikan_kuliah: '',
-				tanggal_mulai_sd: '',
-				tanggal_mulai_smp: '',
-				tanggal_mulai_sma: '',
-				tanggal_mulai_kuliah: '',
-				tanggal_akhir_sd: '',
-				tanggal_akhir_smp: '',
-				tanggal_akhir_sma: '',
-				tanggal_akhir_kuliah: '',
-				tanggal_mulai_kerja1: '',
-				tanggal_mulai_kerja2: '',
-				tanggal_mulai_kerja3: '',
-				tanggal_mulai_kerja4: '',
-				tanggal_akhir_kerja1: '',
-				tanggal_akhir_kerja2: '',
-				tanggal_akhir_kerja3: '',
-				tanggal_akhir_kerja4: '',
-				nama_perusahaan1: '',
-				nama_perusahaan2: '',
-				nama_perusahaan3: '',
-				nama_perusahaan4: '',
-				jenis_pekerjaan1: '',
-				jenis_pekerjaan2: '',
-				jenis_pekerjaan3: '',
-				jenis_pekerjaan4: '',
-			},
-			loading: true
-		};
-	},
+  return {
+    defaultDateConfig: {
+      enableTime: false,
+      dateFormat: "Y-m-d",
+      altInput: true,
+      altFormat: "d/m/Y",
+    },
+    dateTimeConfig: {
+      enableTime: true,
+      dateFormat: "d/m/Y H:i",
+      time_24hr: true,
+    },
+    isOpenInformasiPribadi: true,
+    isOpenInformasiPekerjaan: true,
+    isOpenRiwayatPendidikan: true,
+    isOpenRiwayatKerja: true,
+    isOpenInformasiAsosiasi: true,
+    isNew: true,
+    showErrorModal: false,
+    textualInputsLeftSide,
+    errorMessage: "",
+    siswa: {
+      nama: '',
+      nama_kanji: '',
+      nomor_nik: '',
+      jenis_kelamin: '',
+      tempat_lahir: '',
+      nomor_paspor: '',
+      usia: 0,
+      alamat_ktp: '',
+      alamat_domisili: '',
+      jenis_kelamin_kanji: '',
+      tanggal_lahir: '',
+      nomor_telepon: '',
+      id_line: '',
+      nama_asosiasi_penerima: '',
+      nama_asosiasi_penerima_kanji: '',
+      alamat_asosiasi_penerima_kanji: '',
+      pic_asosiasi_penerima: '',
+      nama_perusahaan: '',
+      nama_perusahaan_kanji: '',
+      alamat_perusahaan: '',
+      alamat_perusahaan_kanji: '',
+      jenis_kerja: '',
+      jenis_kerja_inggris: '',
+      jenis_kerja_kanji: '',
+      pendidikan_sd: '',
+      pendidikan_smp: '',
+      pendidikan_sma: '',
+      pendidikan_kuliah: '',
+      tanggal_mulai_sd: '',
+      tanggal_mulai_smp: '',
+      tanggal_mulai_sma: '',
+      tanggal_mulai_kuliah: '',
+      tanggal_akhir_sd: '',
+      tanggal_akhir_smp: '',
+      tanggal_akhir_sma: '',
+      tanggal_akhir_kuliah: '',
+      tanggal_mulai_kerja1: '',
+      tanggal_mulai_kerja2: '',
+      tanggal_mulai_kerja3: '',
+      tanggal_mulai_kerja4: '',
+      tanggal_akhir_kerja1: '',
+      tanggal_akhir_kerja2: '',
+      tanggal_akhir_kerja3: '',
+      tanggal_akhir_kerja4: '',
+      nama_perusahaan1: '',
+      nama_perusahaan2: '',
+      nama_perusahaan3: '',
+      nama_perusahaan4: '',
+      jenis_pekerjaan1: '',
+      jenis_pekerjaan2: '',
+      jenis_pekerjaan3: '',
+      jenis_pekerjaan4: '',
+    },
+    loading: true
+  };
+},
+
+watch: {
+  "siswa.tanggal_lahir"(newVal) {
+    if (newVal) {
+      const today = new Date();
+      const birthDate = new Date(newVal);
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const m = today.getMonth() - birthDate.getMonth();
+
+      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+
+      this.siswa.usia = age;
+    } else {
+      this.siswa.usia = 0;
+    }
+  }
+},
 	methods: {
 		formatTanggalIndonesia (datetime) {
 			if (!datetime) return "-";
@@ -295,17 +314,13 @@ export default {
 															<h5 class="font-size-14">Nomor Paspor</h5>
 															<BFormInput v-model="siswa.nomor_paspor" />
 														</div>
-														<div class="mb-4">
+														<!-- <div class="mb-4">
 															<h5 class="font-size-14">Usia</h5>
-															<BFormInput v-model.number="siswa.usia" type="number" />
-														</div>
+															<BFormInput v-model.number="siswa.usia" type="number" readonly />
+														</div> -->
 														<div class="mb-4">
 															<h5 class="font-size-14">Alamat KTP</h5>
 															<BFormInput v-model="siswa.alamat_ktp" />
-														</div>
-														<div class="mb-4">
-															<h5 class="font-size-14">Alamat Domisili</h5>
-															<BFormInput v-model="siswa.alamat_domisili" />
 														</div>
 														<div class="mb-4">
 															<h5 class="font-size-14">Tanggal Pembuatan Dokumen</h5>
@@ -326,9 +341,12 @@ export default {
 														</div>
 														<div class="mb-4">
 															<h5 class="font-size-14">Tanggal Lahir</h5>
-															<flat-pickr v-model="siswa.tanggal_lahir" :config="defaultDateConfig" class="form-control"
-																placeholder="Select date">
-															</flat-pickr>
+															<flat-pickr 
+															v-model="siswa.tanggal_lahir" 
+															:config="defaultDateConfig" 
+															class="form-control"
+															placeholder="Select date"
+															/>
 														</div>
 														<div class="mb-4">
 															<h5 class="font-size-14">Nomor Telepon</h5>
@@ -337,6 +355,10 @@ export default {
 														<div class="mb-4">
 															<h5 class="font-size-14">ID Line</h5>
 															<BFormInput v-model="siswa.id_line" />
+														</div>
+														<div class="mb-4">
+															<h5 class="font-size-14">Alamat Domisili</h5>
+															<BFormInput v-model="siswa.alamat_domisili" />
 														</div>
 													</BCol>
 												</BRow>

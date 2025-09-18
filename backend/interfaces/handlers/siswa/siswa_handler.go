@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jung-kurt/gofpdf"
 	docx "github.com/lukasjarosch/go-docx"
 )
 
@@ -167,6 +168,97 @@ func (h *SiswaHandler) DeleteSiswa(w http.ResponseWriter, r *http.Request) {
 	handlers.GeneralResponse(w, http.StatusOK, handlers.Success, "Siswa deleted successfully", nil)
 }
 
+func (h *SiswaHandler) DownloadListPdf(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		handlers.GeneralResponse(w, http.StatusMethodNotAllowed, handlers.BadRequest, "Invalid method", nil)
+		return
+	}
+
+	siswas, err := h.SiswaUseCase.GetAllSiswa(r.Context())
+	if err != nil {
+		handlers.GeneralResponse(w, http.StatusInternalServerError, handlers.ServerError, err.Error(), nil)
+		return
+	}
+
+	pdf := gofpdf.New("P", "mm", "A4", "")
+	leftMargin := 15.0
+	pdf.SetMargins(leftMargin, 20, 15)
+	pdf.SetAutoPageBreak(true, 15)
+	pdf.AddPage()
+	pdf.SetFont("Helvetica", "B", 16)
+	pdf.CellFormat(0, 10, "Daftar Siswa", "0", 1, "C", false, 0, "")
+	pdf.Ln(4)
+
+	colWidths := []float64{40, 45, 70, 25}
+	lineHeight := 6.0
+	padding := 2.0
+
+	pdf.SetFont("Helvetica", "B", 11)
+	pdf.SetFillColor(241, 243, 244)
+	writeRow := func(texts []string, fill bool) {
+		x := leftMargin
+		y := pdf.GetY()
+		maxLines := 1
+		for i, txt := range texts {
+			lines := pdf.SplitText(txt, colWidths[i]-2*padding)
+			if len(lines) > maxLines {
+				maxLines = len(lines)
+			}
+		}
+		rowHeight := float64(maxLines) * lineHeight
+		for i, txt := range texts {
+			width := colWidths[i]
+			if fill {
+				pdf.SetFillColor(241, 243, 244)
+				pdf.Rect(x, y, width, rowHeight, "FD")
+			} else {
+				pdf.Rect(x, y, width, rowHeight, "D")
+			}
+			lines := pdf.SplitText(txt, width-2*padding)
+			textY := y + padding
+			for _, line := range lines {
+				pdf.SetXY(x+padding, textY)
+				pdf.CellFormat(width-2*padding, lineHeight, line, "", 0, "L", false, 0, "")
+				textY += lineHeight
+			}
+			x += width
+		}
+		pdf.SetXY(leftMargin, y+rowHeight)
+	}
+
+	headers := []string{"Nama", "Tempat/Tanggal Lahir", "Alamat", "No. KTP"}
+	writeRow(headers, true)
+
+	pdf.SetFont("Helvetica", "", 10)
+	if len(siswas) == 0 {
+		writeRow([]string{"Tidak ada data siswa", "-", "-", "-"}, false)
+	} else {
+		for _, siswa := range siswas {
+			row := []string{
+				fallbackValue(siswa.Nama),
+				formatBirthInfo(siswa.TempatLahir, siswa.TanggalLahir),
+				fallbackValue(siswa.AlamatKTP),
+				fallbackValue(siswa.NomorNIK),
+			}
+			writeRow(row, false)
+		}
+	}
+
+	var buf bytes.Buffer
+	if err := pdf.Output(&buf); err != nil {
+		handlers.GeneralResponse(w, http.StatusInternalServerError, handlers.ServerError, "Failed to generate PDF", nil)
+		return
+	}
+
+	filename := fmt.Sprintf("siswa_list_%s.pdf", time.Now().Format("20060102150405"))
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filename))
+	w.Header().Set("Content-Length", strconv.Itoa(buf.Len()))
+	if _, err := w.Write(buf.Bytes()); err != nil {
+		log.Printf("failed to write PDF response: %v", err)
+	}
+}
+
 func (h *SiswaHandler) DownloadPdf(w http.ResponseWriter, r *http.Request) {
 	idParam := r.URL.Query().Get("id")
 	if idParam == "" {
@@ -287,6 +379,7 @@ func (h *SiswaHandler) DownloadPdf(w http.ResponseWriter, r *http.Request) {
 		"JenisPekerjaan2":               tx.JenisPekerjaan2,
 		"JenisPekerjaan3":               tx.JenisPekerjaan3,
 		"JenisPekerjaan4":               tx.JenisPekerjaan4,
+		"usia":                          tx.Usia,
 	}
 
 	// read and parse the template docx
@@ -335,4 +428,40 @@ func (h *SiswaHandler) DownloadPdf(w http.ResponseWriter, r *http.Request) {
 	defer pdfFile.Close()
 
 	http.ServeContent(w, r, filename+".pdf", time.Now(), pdfFile)
+}
+
+func fallbackValue(value string) string {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return "-"
+	}
+	return trimmed
+}
+
+func formatBirthInfo(place, date string) string {
+	formattedDate := formatDateString(date)
+	trimmedPlace := strings.TrimSpace(place)
+	switch {
+	case trimmedPlace == "" && formattedDate == "":
+		return "-"
+	case trimmedPlace == "":
+		return formattedDate
+	case formattedDate == "":
+		return trimmedPlace
+	default:
+		return fmt.Sprintf("%s / %s", trimmedPlace, formattedDate)
+	}
+}
+
+func formatDateString(input string) string {
+	trimmed := strings.TrimSpace(input)
+	if trimmed == "" {
+		return ""
+	}
+	for _, layout := range []string{time.RFC3339, "2006-01-02", "2006-01-02 15:04:05"} {
+		if parsed, err := time.Parse(layout, trimmed); err == nil {
+			return parsed.Format("02-01-2006")
+		}
+	}
+	return trimmed
 }

@@ -29,7 +29,10 @@ export default {
 			selectedStudent: null,
 			selectedDocType: 1,
 			pdfUrl: null,
-			isLoadingPdf: false
+			isLoadingPdf: false,
+			showListPreviewModal: false,
+			listPdfUrl: null,
+			isLoadingListPdf: false
 		}
 	},
 	watch: {
@@ -179,6 +182,34 @@ export default {
 				this.printDokumen(this.selectedStudent, this.selectedDocType);
 			}
 		},
+		async previewListPdf () {
+			if (this.isLoadingListPdf) {
+				return;
+			}
+			// Reset previous preview resource
+			if (this.listPdfUrl) {
+				try { window.URL.revokeObjectURL(this.listPdfUrl); } catch (e) { /* empty */ }
+				this.listPdfUrl = null;
+			}
+			this.showListPreviewModal = true;
+			this.isLoadingListPdf = true;
+			try {
+				const response = await studentApi.downloadStudentListPdf();
+				const blob = new Blob([response.data], { type: 'application/pdf' });
+				this.listPdfUrl = window.URL.createObjectURL(blob);
+			} catch (error) {
+				console.error('Gagal menyiapkan preview daftar siswa:', error);
+				this.showListPreviewModal = false;
+				Swal.fire({
+					title: 'Gagal menampilkan daftar siswa',
+					text: error.response?.data?.message || 'Terjadi kesalahan saat mengambil file.',
+					icon: 'error',
+					confirmButtonColor: '#556ee6'
+				});
+			} finally {
+				this.isLoadingListPdf = false;
+			}
+		},
 		onSelectModalHide () {
 			// Optional cleanup when selection modal hidden
 		},
@@ -190,6 +221,13 @@ export default {
 			}
 			this.isLoadingPdf = false;
 			this.selectedStudent = null;
+		},
+		onListPreviewHide () {
+			if (this.listPdfUrl) {
+				try { window.URL.revokeObjectURL(this.listPdfUrl); } catch (e) { /* empty */ }
+				this.listPdfUrl = null;
+			}
+			this.isLoadingListPdf = false;
 		},
 	}
 };
@@ -205,6 +243,11 @@ export default {
 							<BCardTitle class="mb-0 flex-grow-1">{{ $t('menuitems.jobs.list.job-list') }}</BCardTitle>
 
 							<div class="flex-shrink-0">
+								<BButton variant="soft-success" class="me-1" :disabled="isLoadingListPdf" @click="previewListPdf">
+									<span v-if="isLoadingListPdf" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+									<i v-else class="mdi mdi-file-eye-outline me-1"></i>
+									Preview PDF
+								</BButton>
 								<router-link :to="{ name: 'student-add' }" class="btn btn-primary me-1">Tambah Data Siswa
 								</router-link>
 								<BLink class="btn btn-light me-1" @click.prevent="refreshData">
@@ -337,6 +380,19 @@ export default {
 								</div>
 								<!-- Iframe preview -->
 								<iframe v-if="pdfUrl" :src="pdfUrl" style="width:100%; height:75vh; border:none;"></iframe>
+							</div>
+						</BModal>
+
+						<!-- Modal 3: Preview Daftar Siswa -->
+						<BModal v-model="showListPreviewModal" size="xl" scrollable title="Preview Daftar Siswa" title-class="font-18"
+							body-class="p-0 position-relative" hide-footer @hidden="onListPreviewHide">
+							<div class="position-relative w-100" style="min-height: 75vh;">
+								<div v-if="isLoadingListPdf"
+									class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75">
+									<BSpinner label="Loading..." class="me-2" />
+									<span>Menyiapkan daftar siswa...</span>
+								</div>
+								<iframe v-if="listPdfUrl" :src="listPdfUrl" style="width:100%; height:75vh; border:none;"></iframe>
 							</div>
 						</BModal>
 					</BCardBody>

@@ -20,4 +20,9 @@ export default {
       params: { id },
     })
   },
+  async downloadStudentListPdf() {
+    return await api.get('api/siswa-list/pdf', {
+      responseType: 'blob',
+    })
+  },
 }

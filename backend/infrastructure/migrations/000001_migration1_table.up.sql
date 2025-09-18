@@ -49,7 +49,36 @@ CREATE TABLE siswa (
     nomor_telepon NVARCHAR(20),
     id_line NVARCHAR(50),
     status_perkawinan NVARCHAR(50),
-    created_at DATETIME2 DEFAULT SYSDATETIME()
+    created_at DATETIME2 DEFAULT SYSDATETIME(),
+    
+    pendidikan_sd NVARCHAR(100),
+    pendidikan_smp NVARCHAR(100),
+    pendidikan_sma NVARCHAR(100),
+    pendidikan_kuliah NVARCHAR(100),
+    tanggal_mulai_sd NVARCHAR(100),
+    tanggal_mulai_smp NVARCHAR(100),
+    tanggal_mulai_sma NVARCHAR(100),
+    tanggal_mulai_kuliah NVARCHAR(100),
+    tanggal_akhir_sd NVARCHAR(100),
+    tanggal_akhir_smp NVARCHAR(100),
+    tanggal_akhir_sma NVARCHAR(100),
+    tanggal_akhir_kuliah NVARCHAR(100),
+    tanggal_mulai_kerja1 NVARCHAR(100),
+    tanggal_mulai_kerja2 NVARCHAR(100),
+    tanggal_mulai_kerja3 NVARCHAR(100),
+    tanggal_mulai_kerja4 NVARCHAR(100),
+    tanggal_akhir_kerja1 NVARCHAR(100),
+    tanggal_akhir_kerja2 NVARCHAR(100),
+    tanggal_akhir_kerja3 NVARCHAR(100),
+    tanggal_akhir_kerja4 NVARCHAR(100),
+    nama_perusahaan1 NVARCHAR(100),
+    nama_perusahaan2 NVARCHAR(100),
+    nama_perusahaan3 NVARCHAR(100),
+    nama_perusahaan4 NVARCHAR(100),
+    jenis_pekerjaan1 NVARCHAR(100),
+    jenis_pekerjaan2 NVARCHAR(100),
+    jenis_pekerjaan3 NVARCHAR(100),
+    jenis_pekerjaan4 NVARCHAR(100)
 );
 
 INSERT INTO roles (name) VALUES 

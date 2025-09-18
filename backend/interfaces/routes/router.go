@@ -1,12 +1,12 @@
 package interfaces
 
 import (
-    handlerConsumer "asta-karya-application/interfaces/handlers/consumers"
-    handlerFamilyCard "asta-karya-application/interfaces/handlers/familycard"
-    handlerLimit "asta-karya-application/interfaces/handlers/limits"
-    handlerVisa "asta-karya-application/interfaces/handlers/visa"
-    handlerTransaction "asta-karya-application/interfaces/handlers/siswa"
-    handlerUser "asta-karya-application/interfaces/handlers/users"
+	handlerConsumer "asta-karya-application/interfaces/handlers/consumers"
+	handlerFamilyCard "asta-karya-application/interfaces/handlers/familycard"
+	handlerLimit "asta-karya-application/interfaces/handlers/limits"
+	handlerTransaction "asta-karya-application/interfaces/handlers/siswa"
+	handlerUser "asta-karya-application/interfaces/handlers/users"
+	handlerVisa "asta-karya-application/interfaces/handlers/visa"
 
 	"asta-karya-application/interfaces/middlewares"
 	wsHandler "asta-karya-application/interfaces/websocket"
@@ -15,14 +15,14 @@ import (
 )
 
 func NewRouter(useCases *usecases.UseCases) *http.ServeMux {
-    router := http.NewServeMux()
+	router := http.NewServeMux()
 
-    userHandler := handlerUser.NewUserHandler(useCases.UserUseCase)
-    consumerHandler := handlerConsumer.NewConsumerHandler(useCases.ConsumerUseCase)
-    siswaHandler := handlerTransaction.NewSiswaHandler(useCases.SiswaUseCase)
-    limitHandler := handlerLimit.NewLimitHandler(useCases.LimitUseCase)
-    familyCardHandler := handlerFamilyCard.NewFamilyCardHandler(useCases.FamilyCardUseCase)
-    visaHandler := handlerVisa.NewVisaHandler(useCases.VisaApplicationUseCase)
+	userHandler := handlerUser.NewUserHandler(useCases.UserUseCase)
+	consumerHandler := handlerConsumer.NewConsumerHandler(useCases.ConsumerUseCase)
+	siswaHandler := handlerTransaction.NewSiswaHandler(useCases.SiswaUseCase)
+	limitHandler := handlerLimit.NewLimitHandler(useCases.LimitUseCase)
+	familyCardHandler := handlerFamilyCard.NewFamilyCardHandler(useCases.FamilyCardUseCase)
+	visaHandler := handlerVisa.NewVisaHandler(useCases.VisaApplicationUseCase)
 
 	fileServer := http.FileServer(http.Dir("./static"))
 	router.Handle("/static/", http.StripPrefix("/static/", fileServer))
@@ -40,21 +40,22 @@ func NewRouter(useCases *usecases.UseCases) *http.ServeMux {
 	router.HandleFunc("/api/insert-siswa", middlewares.TokenValidation(siswaHandler.CreateSiswa))
 	router.HandleFunc("/api/update-siswa", middlewares.TokenValidation(siswaHandler.UpdateSiswa))
 	router.HandleFunc("/api/delete-siswa", middlewares.TokenValidation(siswaHandler.DeleteSiswa))
+	router.HandleFunc("/api/siswa-list/pdf", middlewares.TokenValidation(siswaHandler.DownloadListPdf))
 	router.HandleFunc("/ws/siswa", wsHandler.SiswaWebSocket)
 
 	router.HandleFunc("/api/insert-limits", middlewares.TokenValidation(limitHandler.CreateLimit))
 	router.HandleFunc("/api/get-limit", middlewares.TokenValidation(limitHandler.GetLimit))
 
-    router.HandleFunc("/api/print-dokumen", middlewares.TokenValidation(siswaHandler.DownloadPdf))
+	router.HandleFunc("/api/print-dokumen", middlewares.TokenValidation(siswaHandler.DownloadPdf))
 
-    // Family Card (KK)
-    router.HandleFunc("/api/family-card", middlewares.TokenValidation(familyCardHandler.FamilyCardCollection))
-    // handle /api/family-card/{id}
-    router.HandleFunc("/api/family-card/", middlewares.TokenValidation(familyCardHandler.FamilyCardResource))
+	// Family Card (KK)
+	router.HandleFunc("/api/family-card", middlewares.TokenValidation(familyCardHandler.FamilyCardCollection))
+	// handle /api/family-card/{id}
+	router.HandleFunc("/api/family-card/", middlewares.TokenValidation(familyCardHandler.FamilyCardResource))
 
-    // Visa Applications
-    router.HandleFunc("/api/visa-application", middlewares.TokenValidation(visaHandler.VisaCollection))
-    router.HandleFunc("/api/visa-application/", middlewares.TokenValidation(visaHandler.VisaResource))
+	// Visa Applications
+	router.HandleFunc("/api/visa-application", middlewares.TokenValidation(visaHandler.VisaCollection))
+	router.HandleFunc("/api/visa-application/", middlewares.TokenValidation(visaHandler.VisaResource))
 
-    return router
+	return router
 }
